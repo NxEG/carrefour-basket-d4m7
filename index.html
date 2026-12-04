@@ -103,7 +103,7 @@ footer li{margin:6px 0}
 <section class="pane" id="alts">
 <h2>البدائل</h2><p class="sub">أصناف حقيقية من كارفور بنفس الغرض، لم تدخل في السلة. الأسعار من صفحة كل منتج.</p>
 <div class="tools"><input type="search" id="aq" placeholder="ابحث في البدائل"></div><div class="chips" id="acats"></div>
-<div class="scroll" style="margin-top:14px"><table class="tbl"><thead><tr><th></th><th>الصنف</th><th>السعر</th><th>سعرات/١٠٠</th><th></th></tr></thead><tbody id="atb"></tbody></table></div>
+<div class="rows" id="atb" style="margin-top:14px"></div>
 </section>
 <section class="pane" id="plan">
 <h2>خطة الوجبات اليومية</h2><p class="sub">اختر اليوم. كل الكميات مأخوذة من السلة. التكلفة هنا هي حصة اليوم من سعر العبوة.</p>
@@ -145,7 +145,7 @@ document.getElementById('q').oninput=draw;document.getElementById('sort').onchan
 let ac='all';const acs=document.getElementById('acats');
 acs.innerHTML=`<button class="chip" aria-pressed="true" data-c="all">الكل</button>`+Object.keys(CAT).map(k=>`<button class="chip" aria-pressed="false" data-c="${k}">${CAT[k][0]}</button>`).join('');
 function adraw(){const q=document.getElementById('aq').value.trim().toLowerCase();
-document.getElementById('atb').innerHTML=D.alts.filter(a=>(ac=='all'||a.cat==ac)&&(!q||a.name.toLowerCase().includes(q))).sort((a,b)=>a.cat.localeCompare(b.cat)||a.price-b.price).map(a=>`<tr><td><img src="img/${a.id}.jpg" alt="" loading="lazy"></td><td style="direction:ltr;text-align:right">${a.name}</td><td class="n">${money(a.price)}</td><td class="n">${a.kcal100?ar(a.kcal100):'—'}</td><td><a class="lnk" style="color:var(--blue)" href="${a.url}" target="_blank" rel="noopener">فتح ↗</a></td></tr>`).join('')}
+document.getElementById('atb').innerHTML=D.alts.filter(a=>(ac=='all'||a.cat==ac)&&(!q||a.name.toLowerCase().includes(q))).sort((a,b)=>a.cat.localeCompare(b.cat)||a.price-b.price).map((a,n)=>`<article class="row"><div class="idx">${ar(n+1)}</div><div class="ph"><img src="img/${a.id}.jpg" alt="" loading="lazy" width="76" height="76"></div><div><div class="nm"><span class="en" style="font-size:14px;color:var(--ink);font-weight:600;margin:0">${a.name}</span></div><div class="price"><b>${money(a.price)}</b></div><div class="meta"><span>${CAT[a.cat][0]}</span><span>${a.kcal100?ar(a.kcal100)+' سعرة/١٠٠':'السعرات غير منشورة'}</span></div><p style="margin:8px 0 0"><a class="lnk" href="${a.url}" target="_blank" rel="noopener">صفحة المنتج في كارفور ↗</a></p></div></article>`).join('')}
 acs.onclick=e=>{const c=e.target.closest('[data-c]');if(!c)return;ac=c.dataset.c;acs.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c));adraw()};
 document.getElementById('aq').oninput=adraw;adraw();
 // plan
@@ -153,8 +153,8 @@ const SL={breakfast:'الفطار',lunch:'الغداء',dinner:'العشاء',be
 const dp=document.getElementById('dpick');
 dp.innerHTML=D.days.map(d=>`<button aria-pressed="${d.d==1}" data-d="${d.d}">${ar(d.d)}</button>`).join('');
 function day(n){const d=D.days[n-1];const per=5000/30;
-const row=(k,v)=>{const list=k=='between'?v:[v];return `<div class="slot"><h4>${SL[k]}</h4><div>${list.map(x=>`<p>${x.t}<small>${x.i.map(i=>i[2]).join(' + ')}</small></p>`).join('')}</div></div>`};
-document.getElementById('day').innerHTML=`<div class="day"><div style="display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between"><b style="font-family:Georgia,serif;font-size:20px">اليوم ${ar(n)}</b><span class="rate">${ar(d.kcal)} سعرة · ${money(d.cost)} (الميزانية اليومية ${money(per)})</span></div><div class="meter"><i style="width:${Math.min(100,d.cost/per*100)}%"></i></div>${Object.keys(SL).map(k=>row(k,d.slots[k])).join('')}
+const row=(k,v)=>{const list=k=='between'?v:[v];return `<div class="slot"><h4>${SL[k]}</h4><div>${list.map(x=>`<p>${x.t}<small>${x.i.map(i=>i[2]).join(' + ')}</small>${x.alt&&x.alt.length?`<small style="color:var(--green)">بدائل: ${x.alt.join(' · ')}</small>`:''}</p>`).join('')}</div></div>`};
+document.getElementById('day').innerHTML=`<div class="day"><div style="display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between"><b style="font-family:Georgia,serif;font-size:20px">اليوم ${ar(n)}</b><span class="rate"><span style="white-space:nowrap">${ar(d.kcal)} سعرة</span> · <span style="white-space:nowrap">${money(d.cost)} اليوم</span> · <span style="white-space:nowrap">الميزانية ${money(per)}</span></span></div><div class="meter"><i style="width:${Math.min(100,d.cost/per*100)}%"></i></div>${Object.keys(SL).map(k=>row(k,d.slots[k])).join('')}
 <p class="rate" style="margin:10px 0 0">البديل: بدّل أي وجبة بصنف من جدول البدائل بنفس الفئة. البدائل غير محسوبة في إجمالي السلة.</p></div>`}
 dp.onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;dp.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));day(+b.dataset.d)};day(1);
 document.getElementById('notes').innerHTML=D.notes.map(n=>`<li>${n}</li>`).join('');
